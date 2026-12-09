@@ -890,6 +890,28 @@
   }
 }
 
+// GitHub star count (filled in by _includes/github-stars.html)
+.github-stars {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+
+  &[hidden] {
+    display: none;
+  }
+
+  i {
+    margin-right: 0.3rem;
+    font-size: 0.85em;
+  }
+
+  &--btn {
+    padding-left: 0.6rem;
+    border-left: 1px solid var(--pc-border);
+    color: var(--pc-text-muted);
+  }
+}
+
 // Publications Page
 .publications-centered {
   flex: 1;

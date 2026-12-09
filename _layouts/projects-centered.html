@@ -66,6 +66,11 @@ layout: compress
                   <a href="{{ project.github }}" class="blog-centered__item-github" target="_blank" rel="noopener">
                     <i class="fab fa-github"></i>GitHub
                   </a>
+                  {% if project.github contains 'github.com/' %}
+                    <span class="github-stars" data-github-stars="{{ project.github | split: 'github.com/' | last }}" hidden>
+                      <i class="fas fa-star"></i><span class="github-stars__count"></span>
+                    </span>
+                  {% endif %}
                 {% endif %}
               </div>
             </article>
@@ -77,6 +82,7 @@ layout: compress
     </div>
 
     {% include scripts.html %}
+    {% include github-stars.html %}
 
   </body>
 </html>

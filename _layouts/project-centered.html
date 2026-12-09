@@ -39,6 +39,11 @@ layout: compress
             {% if page.github %}
               <a href="{{ page.github }}" class="project-github-btn" target="_blank" rel="noopener">
                 <i class="fab fa-github"></i> View on GitHub
+                {% if page.github contains 'github.com/' %}
+                  <span class="github-stars github-stars--btn" data-github-stars="{{ page.github | split: 'github.com/' | last }}" hidden>
+                    <i class="fas fa-star"></i><span class="github-stars__count"></span>
+                  </span>
+                {% endif %}
               </a>
             {% endif %}
           </header>
@@ -91,6 +96,7 @@ layout: compress
     </div>
 
     {% include scripts.html %}
+    {% include github-stars.html %}
 
   </body>
 </html>
