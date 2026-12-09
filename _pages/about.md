@@ -22,6 +22,10 @@ You can download the complete pdf version of my <a href = "https://ismailhatim.g
 
 ## News
 
+- **6–7 December 2026** · Presented our poster [*When Do Richer EHR Graphs Help? Representation, Architecture, and Task*](/publications/) at [ML4H 2026](https://ml4h.ahli.cc/) in Sydney, Australia.
+- **26 April – 2 May 2026** · Attended the BDA thematic school [MDD 2026](https://schools.dvrc.fr/MDD26/index.php?lang=en), *Data Management for Language Models*, at the Institute for Scientific Studies of Cargèse, Corsica.
+- **9 December 2025** · Attended [*AI & Health: Rethinking Medicine at the Human–Machine Frontier*](https://www.eventbrite.fr/e/billets-ai-health-rethinking-medicine-at-the-human-machine-frontier-1968734420649) at Hôtel-Dieu (AP-HP), Paris.
+
 ## Contact
 
 {first-name} dot {last-name}@lix.polytechnique.fr
