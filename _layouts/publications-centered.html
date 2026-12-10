@@ -41,7 +41,8 @@ layout: compress
             {% assign year_pubs = pubs | where: 'year', year %}
             {% for pub in year_pubs %}
               <article class="publications-centered__item">
-                <h3 class="publications-centered__paper-title">{{ pub.title }}</h3>
+                {% assign title_link = pub.arxiv | default: pub.url %}
+                <h3 class="publications-centered__paper-title">{% if title_link %}<a href="{{ title_link }}" target="_blank" rel="noopener">{{ pub.title }}</a>{% else %}{{ pub.title }}{% endif %}</h3>
 
                 {% if pub.authors %}
                   <p class="publications-centered__authors">{{ pub.authors | escape | replace: 'Ismail Hatim', '<strong>Ismail Hatim</strong>' | replace: 'I. Hatim', '<strong>I. Hatim</strong>' }}</p>
@@ -64,6 +65,9 @@ layout: compress
                     {% else %}
                       <a href="{{ base_path }}{{ pub.pdf }}" class="publications-centered__pill" target="_blank" rel="noopener">PDF</a>
                     {% endif %}
+                  {% endif %}
+                  {% if pub.poster %}
+                    <a href="{{ pub.poster }}" class="publications-centered__pill" target="_blank" rel="noopener">Poster</a>
                   {% endif %}
                   {% if pub.code %}
                     <a href="{{ pub.code }}" class="publications-centered__pill" target="_blank" rel="noopener">Code</a>

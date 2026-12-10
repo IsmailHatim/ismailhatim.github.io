@@ -1,7 +1,8 @@
 # Publications list — rendered on /publications/, grouped by year (newest first).
 # To add a paper, copy the sample below, uncomment it, and fill it in.
 # Required: title, authors (plain text), venue, year.
-# Optional: doi, arxiv, pdf, code (links — pills only appear when present),
+# Optional: doi, arxiv, pdf, poster, code (links — pills only appear when present),
+#           url (title link; the arxiv link takes over as title link when set),
 #           bibtex (literal block shown in an expandable "BibTeX" section).
 # Commenting an entry out hides it.
 
@@ -20,3 +21,22 @@
 #       booktitle={Proceedings of Some Conference},
 #       year={2026}
 #     }
+
+- title: "When Do Richer EHR Graphs Help? Representation, Architecture, and Task"
+  authors: "Ismail Hatim, Guillaume Lachaud, Yanlei Diao, Benoît Gallix"
+  venue: "Machine Learning for Health (ML4H) Symposium, Findings Track (Poster)"
+  year: 2026
+  url: "https://hal.science/hal-05902703"
+  # arxiv: "https://arxiv.org/abs/xxxx.xxxxx"   # uncomment once the manuscript is on arXiv
+  poster: "https://hal.science/hal-05902703/document"
+  code: "https://github.com/IsmailHatim/richer-ehr-graphs"
+  bibtex: |
+    @misc{hatim2026richer,
+      title={When Do Richer EHR Graphs Help? Representation, Architecture, and Task},
+      author={Hatim, Ismail and Lachaud, Guillaume and Diao, Yanlei and Gallix, Beno{\^i}t},
+      howpublished={ML4H 2026 - 6th Machine Learning for Health Symposium},
+      note={Poster},
+      year={2026},
+      month=dec,
+      url={https://hal.science/hal-05902703}
+    }
