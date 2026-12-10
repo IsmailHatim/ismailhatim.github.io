@@ -1,0 +1,22 @@
+# News list — rendered as a timeline wherever a page contains {% include news.html %}
+# (currently /about/), in file order (put newest first).
+# To add an item, copy the sample below, uncomment it, and fill it in.
+# Required: date (YYYY-MM-DD; for a multi-day event use its last day), text (Markdown allowed).
+# Optional: label (shown instead of the date, e.g. a date range).
+# Items dated within the last 30 days automatically get a "NEW" badge, which
+# disappears on its own. Commenting an entry out hides it.
+
+# - date: 2027-01-15
+#   label: "14–15 January 2027"
+#   text: "Gave a talk on [*Something*](/publications/) at [Some Venue](https://example.org/)."
+
+- date: 2026-12-07
+  label: "6–7 December 2026"
+  text: "Presented our poster [*When Do Richer EHR Graphs Help? Representation, Architecture, and Task*](/publications/) at [ML4H 2026](https://ml4h.ahli.cc/) in Sydney, Australia."
+
+- date: 2026-05-02
+  label: "26 April – 2 May 2026"
+  text: "Attended the BDA thematic school [MDD 2026](https://schools.dvrc.fr/MDD26/index.php?lang=en), *Data Management for Language Models*, at the Institute for Scientific Studies of Cargèse, Corsica."
+
+- date: 2025-12-09
+  text: "Attended [*AI & Health: Rethinking Medicine at the Human–Machine Frontier*](https://www.eventbrite.fr/e/billets-ai-health-rethinking-medicine-at-the-human-machine-frontier-1968734420649) at Hôtel-Dieu (AP-HP), Paris."

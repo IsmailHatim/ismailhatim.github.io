@@ -13,11 +13,32 @@
     return n < 1000 ? String(n) : (n / 1000).toFixed(1).replace(/\.0$/, '') + 'k';
   }
 
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
   function show(el, count) {
     if (!count) { return; }
-    el.querySelector('.github-stars__count').textContent = format(count);
+    var label = el.querySelector('.github-stars__count');
     el.setAttribute('title', count + (count === 1 ? ' star' : ' stars') + ' on GitHub');
     el.hidden = false;
+    el.classList.add('is-in');
+
+    if (reduceMotion || !window.requestAnimationFrame) {
+      label.textContent = format(count);
+      return;
+    }
+
+    /* count up from 0 with an ease-out */
+    var duration = 900;
+    var start = null;
+    function step(now) {
+      if (start === null) { start = now; }
+      var t = Math.min(1, (now - start) / duration);
+      var eased = 1 - Math.pow(1 - t, 3);
+      label.textContent = format(Math.round(count * eased));
+      if (t < 1) { window.requestAnimationFrame(step); }
+    }
+    label.textContent = '0';
+    window.requestAnimationFrame(step);
   }
 
   function readCache(key) {

@@ -1,0 +1,6 @@
+{%- comment -%} News timeline, driven by _data/news.yml. Kept free of blank lines so Markdown pages can include it. {%- endcomment -%}
+<ul class="news-timeline">
+{%- for item in site.data.news -%}
+<li class="news-timeline__item" data-news-date="{{ item.date | date: '%Y-%m-%d' }}"><span class="news-timeline__date">{% if item.label %}{{ item.label }}{% else %}{{ item.date | date: '%-d %B %Y' }}{% endif %}<span class="news-badge">New</span></span><span class="news-timeline__text">{{ item.text | markdownify | remove: '<p>' | remove: '</p>' | strip }}</span></li>
+{%- endfor -%}
+</ul>

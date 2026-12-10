@@ -38,10 +38,40 @@
     body.classList.add('light-mode');
   }
 
-  toggle.addEventListener('click', function() {
+  function applyTheme() {
     body.classList.toggle('light-mode');
     const isLight = body.classList.contains('light-mode');
     localStorage.setItem('theme', isLight ? 'light' : 'dark');
+  }
+
+  /* Where supported, the new theme is revealed in a circle growing from the toggle.
+     No "//" comments in this script: the compress layout puts it on one line. */
+  toggle.addEventListener('click', function() {
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!document.startViewTransition || reduceMotion) {
+      applyTheme();
+      return;
+    }
+
+    const root = document.documentElement;
+    const rect = toggle.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+
+    root.classList.add('theme-switching');
+    const transition = document.startViewTransition(applyTheme);
+    transition.ready.then(function() {
+      root.animate(
+        { clipPath: ['circle(0px at ' + x + 'px ' + y + 'px)', 'circle(' + radius + 'px at ' + x + 'px ' + y + 'px)'] },
+        { duration: 550, easing: 'ease-in-out', pseudoElement: '::view-transition-new(root)' }
+      );
+    }).catch(function() {});
+    transition.finished.then(function() {
+      root.classList.remove('theme-switching');
+    }, function() {
+      root.classList.remove('theme-switching');
+    });
   });
 })();
 </script>

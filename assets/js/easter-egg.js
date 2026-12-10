@@ -1,31 +1,86 @@
 /* assets/js/easter-egg.js
-   GTNmed-inspired medical temporal graph visualization.
-   Minimal Mistakes friendly: no dependencies, safe to load globally.
+   "GTNmed in one picture": a three-step explainer opened from the footer mark.
+     1. a patient record is a timeline of visits
+     2. the timeline becomes a heterogeneous graph
+     3. a graph transformer attends over it
+   Plain SVG, no dependencies. Colours follow the site theme (--pc-* variables).
+   The attention weights in step 3 are illustrative, not model output.
 */
 
 (() => {
   "use strict";
 
-  // --- Node types with colors (GTNmed schema) ---
-  const NODE_TYPES = {
-    patient:   { color: "#8B5CF6", label: "Patient",   icon: "P" },
-    visit:     { color: "#3B82F6", label: "Visit",     icon: "V" },
-    drug:      { color: "#10B981", label: "Drug",      icon: "D" },
-    diagnosis: { color: "#F59E0B", label: "Diagnosis", icon: "Dx" },
-    lab:       { color: "#EF4444", label: "Lab",       icon: "L" },
-    outcome:   { color: "#EC4899", label: "Outcome",   icon: "O" }
-  };
-
-  // --- Edge types ---
-  const EDGE_TYPES = {
-    temporal:   { color: "#8B5CF6", label: "Temporal",   dash: [] },
-    relational: { color: "#6B7280", label: "Relational", dash: [4, 4] },
-    attention:  { color: "#F59E0B", label: "Attention",  dash: [] }
-  };
-
-  // --- Overlay creation ---
   const OVERLAY_ID = "ih-easter-overlay";
   const STYLE_ID = "ih-easter-style";
+  const SVG_NS = "http://www.w3.org/2000/svg";
+
+  const TYPES = {
+    patient:   { label: "Patient",   mark: "P",  color: "#8f7ee7", about: "the person the record belongs to" },
+    visit:     { label: "Visit",     mark: "V",  color: "#5b9fe0", about: "a hospital encounter, ordered in time" },
+    diagnosis: { label: "Diagnosis", mark: "Dx", color: "#d6a23f", about: "a condition recorded during a visit" },
+    drug:      { label: "Drug",      mark: "Rx", color: "#4fae8a", about: "a medication prescribed during a visit" },
+    lab:       { label: "Lab test",  mark: "L",  color: "#d9706a", about: "a measurement taken during a visit" },
+    outcome:   { label: "Outcome",   mark: "?",  color: "#c86aa8", about: "what the model is asked to predict" }
+  };
+
+  /* step = first step at which the element is visible; w = illustrative attention weight */
+  const NODES = [
+    { id: "p",    type: "patient",   label: "Patient",         x: 60,  y: 165, step: 1, side: "below", w: 0.25 },
+    { id: "v1",   type: "visit",     label: "Visit 1",         x: 200, y: 165, step: 1, side: "above", w: 0.35 },
+    { id: "v2",   type: "visit",     label: "Visit 2",         x: 360, y: 165, step: 1, side: "above", w: 0.45 },
+    { id: "v3",   type: "visit",     label: "Visit 3",         x: 520, y: 165, step: 1, side: "above", w: 0.55 },
+    { id: "t2d",  type: "diagnosis", label: "Type 2 diabetes", x: 280, y: 70,  step: 2, side: "above", w: 0.9 },
+    { id: "htn",  type: "diagnosis", label: "Hypertension",    x: 440, y: 70,  step: 2, side: "above", w: 0.6 },
+    { id: "hba",  type: "lab",       label: "HbA1c",           x: 150, y: 258, step: 2, side: "below", w: 0.75 },
+    { id: "met",  type: "drug",      label: "Metformin",       x: 250, y: 258, step: 2, side: "below", w: 0.3 },
+    { id: "cre",  type: "lab",       label: "Creatinine",      x: 340, y: 258, step: 2, side: "below", w: 0.5 },
+    { id: "lis",  type: "drug",      label: "Lisinopril",      x: 440, y: 258, step: 2, side: "below", w: 0.35 },
+    { id: "ldl",  type: "lab",       label: "LDL-C",           x: 540, y: 258, step: 2, side: "below", w: 0.2 },
+    { id: "out",  type: "outcome",   label: "Readmission",     x: 630, y: 165, step: 3, side: "below", w: 0 }
+  ];
+
+  /* kind: "time" (visit order), "link" (visit to clinical entity), "predict" */
+  const EDGES = [
+    { a: "p",  b: "v1",  kind: "time", step: 1 },
+    { a: "v1", b: "v2",  kind: "time", step: 1 },
+    { a: "v2", b: "v3",  kind: "time", step: 1 },
+    { a: "v1", b: "hba", kind: "link", step: 2 },
+    { a: "v1", b: "met", kind: "link", step: 2 },
+    { a: "v1", b: "t2d", kind: "link", step: 2 },
+    { a: "v2", b: "t2d", kind: "link", step: 2 },
+    { a: "v2", b: "cre", kind: "link", step: 2 },
+    { a: "v2", b: "lis", kind: "link", step: 2 },
+    { a: "v2", b: "htn", kind: "link", step: 2 },
+    { a: "v3", b: "htn", kind: "link", step: 2 },
+    { a: "v3", b: "lis", kind: "link", step: 2 },
+    { a: "v3", b: "ldl", kind: "link", step: 2 },
+    { a: "v3", b: "out", kind: "predict", step: 3 }
+  ];
+
+  const STEPS = [
+    {
+      tab: "Record",
+      text: "A patient's electronic health record is a timeline: a sequence of hospital visits, ordered in time."
+    },
+    {
+      tab: "Graph",
+      text: "The timeline becomes a graph. Each visit is linked to what happened in it: diagnoses, drugs, lab tests. Visits share entities, and no two visits look alike, so the graph is sparse and heterogeneous."
+    },
+    {
+      tab: "Model",
+      text: "GTNmed, a graph transformer, attends over the whole graph. Thicker lines mark the events that weigh most for a prediction. The weights shown here are illustrative."
+    }
+  ];
+
+  const byId = {};
+  NODES.forEach((n) => { byId[n.id] = n; });
+
+  let step = 1;
+  let opener = null;
+
+  function radius(node) {
+    return node.type === "patient" ? 15 : 13;
+  }
 
   function ensureStyles() {
     if (document.getElementById(STYLE_ID)) return;
@@ -34,738 +89,528 @@
     style.id = STYLE_ID;
     style.textContent = `
       #${OVERLAY_ID} {
+        --egg-bg: var(--pc-bg, #0f1117);
+        --egg-text: var(--pc-text, #dadada);
+        --egg-muted: var(--pc-text-muted, #9a9a9a);
+        --egg-accent: var(--pc-accent, #6db3f2);
+        --egg-border: var(--pc-border, rgba(255,255,255,0.1));
         position: fixed;
         inset: 0;
         z-index: 999999;
         display: grid;
         place-items: center;
-        background: rgba(0,0,0,0.55);
-        backdrop-filter: blur(6px);
-        -webkit-backdrop-filter: blur(6px);
+        padding: 16px;
+        background: rgba(0,0,0,0.6);
         opacity: 0;
-        pointer-events: none;
-        transition: opacity 220ms ease;
+        visibility: hidden;
+        transition: opacity 200ms ease, visibility 0s linear 200ms;
+        font-family: inherit;
       }
       #${OVERLAY_ID}.open {
         opacity: 1;
-        pointer-events: auto;
+        visibility: visible;
+        transition: opacity 200ms ease;
       }
-      #${OVERLAY_ID} .panel {
-        width: min(900px, calc(100vw - 32px));
-        max-height: calc(100vh - 32px);
+      #${OVERLAY_ID} .egg-panel {
+        box-sizing: border-box;
+        width: min(760px, 100%);
+        max-height: 100%;
         overflow-y: auto;
-        border-radius: 18px;
-        padding: 18px;
-        box-shadow: 0 10px 40px rgba(0,0,0,0.35);
-        position: relative;
-        background: rgba(18,18,22,0.95);
-        border: 1px solid rgba(255,255,255,0.09);
+        padding: 22px 24px 18px;
+        border-radius: 12px;
+        background: var(--egg-bg);
+        color: var(--egg-text);
+        border: 1px solid var(--egg-border);
+        text-align: left;
       }
-      #${OVERLAY_ID} .toprow {
+      #${OVERLAY_ID} .egg-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 16px;
+      }
+      #${OVERLAY_ID} .egg-title {
+        margin: 0;
+        font-size: 20px;
+        font-weight: 700;
+        line-height: 1.3;
+        color: var(--egg-text);
+      }
+      #${OVERLAY_ID} .egg-text {
+        margin: 6px 0 0;
+        min-height: 3.1em;
+        font-size: 14px;
+        line-height: 1.55;
+        color: var(--egg-muted);
+      }
+      #${OVERLAY_ID} button {
+        font: inherit;
+        cursor: pointer;
+      }
+      #${OVERLAY_ID} .egg-close {
+        flex: none;
+        width: 32px;
+        height: 32px;
+        border: 1px solid var(--egg-border);
+        border-radius: 8px;
+        background: none;
+        color: var(--egg-muted);
+        font-size: 14px;
+        line-height: 1;
+        transition: color 150ms ease, border-color 150ms ease;
+      }
+      #${OVERLAY_ID} .egg-close:hover {
+        color: var(--egg-text);
+        border-color: var(--egg-muted);
+      }
+      #${OVERLAY_ID} .egg-stage {
+        margin: 14px 0 0;
+        overflow-x: auto;
+        border-top: 1px solid var(--egg-border);
+        border-bottom: 1px solid var(--egg-border);
+      }
+      #${OVERLAY_ID} svg {
+        display: block;
+        width: 100%;
+        min-width: 560px;
+        height: auto;
+      }
+      #${OVERLAY_ID} .egg-info {
+        margin: 10px 0 0;
+        min-height: 1.5em;
+        font-size: 13px;
+        line-height: 1.5;
+        color: var(--egg-muted);
+      }
+      #${OVERLAY_ID} .egg-info strong {
+        color: var(--egg-text);
+        font-weight: 600;
+      }
+      #${OVERLAY_ID} .egg-foot {
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 12px;
-        margin-bottom: 10px;
+        flex-wrap: wrap;
+        margin-top: 14px;
       }
-      #${OVERLAY_ID} .title {
-        font-size: 18px;
-        font-weight: 700;
-        letter-spacing: 0.2px;
-        color: rgba(255,255,255,0.92);
+      #${OVERLAY_ID} .egg-tabs {
+        display: flex;
+        gap: 6px;
       }
-      #${OVERLAY_ID} .subtitle {
+      #${OVERLAY_ID} .egg-tab {
+        padding: 5px 12px;
+        border: 1px solid var(--egg-border);
+        border-radius: 999px;
+        background: none;
+        color: var(--egg-muted);
         font-size: 13px;
-        color: rgba(255,255,255,0.72);
-        margin-top: 2px;
+        transition: color 150ms ease, border-color 150ms ease, background-color 150ms ease;
       }
-      #${OVERLAY_ID} .closebtn {
-        appearance: none;
-        border: 0;
-        border-radius: 10px;
-        padding: 8px 10px;
-        cursor: pointer;
-        background: rgba(255,255,255,0.08);
-        color: rgba(255,255,255,0.85);
-        transition: transform 120ms ease, background 120ms ease;
+      #${OVERLAY_ID} .egg-tab:hover {
+        color: var(--egg-text);
       }
-      #${OVERLAY_ID} .closebtn:hover {
-        background: rgba(255,255,255,0.12);
-        transform: translateY(-1px);
+      #${OVERLAY_ID} .egg-tab[aria-current="step"] {
+        border-color: var(--egg-accent);
+        color: var(--egg-accent);
       }
-      #${OVERLAY_ID} .grid {
-        display: grid;
-        grid-template-columns: 1.4fr 0.6fr;
-        gap: 14px;
+      #${OVERLAY_ID} .egg-nav {
+        display: flex;
+        gap: 6px;
       }
-      @media (max-width: 800px) {
-        #${OVERLAY_ID} .grid {
-          grid-template-columns: 1fr;
-        }
-      }
-      #${OVERLAY_ID} .card {
-        border-radius: 14px;
-        padding: 14px;
-        background: rgba(255,255,255,0.06);
-        border: 1px solid rgba(255,255,255,0.07);
-      }
-      #${OVERLAY_ID} .hint {
-        font-size: 12px;
-        color: rgba(255,255,255,0.70);
-        line-height: 1.35;
-      }
-      #${OVERLAY_ID} .section-title {
+      #${OVERLAY_ID} .egg-btn {
+        padding: 6px 14px;
+        border: 1px solid var(--egg-border);
+        border-radius: 8px;
+        background: none;
+        color: var(--egg-text);
         font-size: 13px;
+        transition: border-color 150ms ease, opacity 150ms ease;
+      }
+      #${OVERLAY_ID} .egg-btn:hover:not(:disabled) {
+        border-color: var(--egg-accent);
+      }
+      #${OVERLAY_ID} .egg-btn:disabled {
+        opacity: 0.35;
+        cursor: default;
+      }
+      #${OVERLAY_ID} .egg-btn--primary {
+        border-color: var(--egg-accent);
+        background: var(--egg-accent);
+        color: var(--egg-bg);
         font-weight: 600;
-        color: rgba(255,255,255,0.85);
-        margin-bottom: 8px;
       }
-      #${OVERLAY_ID} .node-types {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
-        margin-bottom: 12px;
+      #${OVERLAY_ID} button:focus-visible {
+        outline: 2px solid var(--egg-accent);
+        outline-offset: 2px;
       }
-      #${OVERLAY_ID} .node-btn {
-        appearance: none;
-        border: 2px solid;
-        border-radius: 8px;
-        padding: 6px 10px;
+
+      /* Diagram */
+      /* Elements tagged s2 / s3 stay hidden until their step */
+      #${OVERLAY_ID} [data-step="1"] .s2,
+      #${OVERLAY_ID} [data-step="1"] .s3,
+      #${OVERLAY_ID} [data-step="2"] .s3 {
+        opacity: 0 !important;
+        pointer-events: none;
+      }
+      #${OVERLAY_ID} g.s2,
+      #${OVERLAY_ID} g.s3 {
+        transition: opacity 400ms ease;
+      }
+      #${OVERLAY_ID} .egg-edge {
+        stroke: var(--egg-muted);
+        stroke-width: 1;
+        fill: none;
+        opacity: 0.55;
+        transition: opacity 300ms ease;
+      }
+      #${OVERLAY_ID} .egg-edge--time {
+        stroke-width: 1.5;
+        opacity: 0.9;
+      }
+      #${OVERLAY_ID} .egg-edge--link {
+        stroke-dasharray: 3 4;
+      }
+      #${OVERLAY_ID} .egg-edge--predict {
+        stroke: var(--egg-accent);
+        stroke-width: 1.5;
+        stroke-dasharray: 2 4;
+        opacity: 1;
+      }
+      #${OVERLAY_ID} .egg-arrow {
+        fill: var(--egg-muted);
+      }
+      #${OVERLAY_ID} .egg-arrow--accent {
+        fill: var(--egg-accent);
+      }
+      #${OVERLAY_ID} .egg-att {
+        stroke: var(--egg-accent);
+        fill: none;
+        stroke-linecap: round;
+        stroke-dasharray: 1;
+        stroke-dashoffset: 1;
+        transition: stroke-dashoffset 900ms ease 150ms, opacity 200ms ease;
+      }
+      #${OVERLAY_ID} [data-step="3"] .egg-att {
+        stroke-dashoffset: 0;
+      }
+      #${OVERLAY_ID} .egg-node {
         cursor: pointer;
-        background: rgba(0,0,0,0.3);
-        color: rgba(255,255,255,0.90);
-        transition: transform 120ms ease, background 120ms ease;
-        font-size: 12px;
-        font-weight: 500;
+        outline: none;
+        transition: opacity 200ms ease;
       }
-      #${OVERLAY_ID} .node-btn:hover {
-        transform: translateY(-1px);
+      #${OVERLAY_ID} .egg-node .egg-node-bg {
+        fill: var(--egg-bg);
       }
-      #${OVERLAY_ID} .node-btn.selected {
-        background: rgba(255,255,255,0.15);
+      #${OVERLAY_ID} .egg-node .egg-node-ring {
+        fill-opacity: 0.16;
+        stroke-width: 1.5;
+        transition: fill-opacity 200ms ease;
       }
-      #${OVERLAY_ID} .edge-types {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
-        margin-bottom: 12px;
+      #${OVERLAY_ID} .egg-node:hover .egg-node-ring,
+      #${OVERLAY_ID} .egg-node:focus .egg-node-ring,
+      #${OVERLAY_ID} .egg-node.on .egg-node-ring {
+        fill-opacity: 0.4;
       }
-      #${OVERLAY_ID} .edge-btn {
-        appearance: none;
-        border: 1px solid rgba(255,255,255,0.2);
-        border-radius: 8px;
-        padding: 6px 10px;
-        cursor: pointer;
-        background: rgba(255,255,255,0.07);
-        color: rgba(255,255,255,0.90);
-        transition: transform 120ms ease, background 120ms ease;
-        font-size: 12px;
+      #${OVERLAY_ID} .egg-node:focus-visible .egg-node-ring {
+        stroke-width: 2.5;
       }
-      #${OVERLAY_ID} .edge-btn:hover {
-        background: rgba(255,255,255,0.12);
-        transform: translateY(-1px);
+      #${OVERLAY_ID} .egg-mark {
+        fill: var(--egg-text);
+        font-size: 9.5px;
+        font-weight: 700;
+        text-anchor: middle;
+        dominant-baseline: central;
+        pointer-events: none;
       }
-      #${OVERLAY_ID} .action {
-        appearance: none;
-        border: 1px solid rgba(255,255,255,0.14);
-        border-radius: 12px;
-        padding: 10px 12px;
-        cursor: pointer;
-        background: rgba(255,255,255,0.07);
-        color: rgba(255,255,255,0.90);
-        transition: transform 120ms ease, background 120ms ease;
-        font-size: 13px;
+      #${OVERLAY_ID} .egg-label {
+        fill: var(--egg-muted);
+        font-size: 11.5px;
+        text-anchor: middle;
+        pointer-events: none;
       }
-      #${OVERLAY_ID} .action:hover {
-        background: rgba(255,255,255,0.10);
-        transform: translateY(-1px);
+      #${OVERLAY_ID} .egg-axis {
+        fill: var(--egg-muted);
+        font-size: 10.5px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        opacity: 0.7;
       }
-      #${OVERLAY_ID} .btnrow {
-        display: flex;
-        gap: 8px;
-        flex-wrap: wrap;
-        margin-top: 10px;
+      #${OVERLAY_ID} svg.has-active .egg-node:not(.on),
+      #${OVERLAY_ID} svg.has-active .egg-edge:not(.on),
+      #${OVERLAY_ID} svg.has-active .egg-att:not(.on) {
+        opacity: 0.15;
       }
-      #${OVERLAY_ID} canvas {
-        width: 100%;
-        height: 320px;
-        border-radius: 12px;
-        display: block;
-        background: radial-gradient(circle at 20% 20%, rgba(139,92,246,0.12), transparent 55%),
-                    radial-gradient(circle at 70% 60%, rgba(59,130,246,0.12), transparent 60%),
-                    rgba(0,0,0,0.35);
-        border: 1px solid rgba(255,255,255,0.08);
-        cursor: crosshair;
+
+      @media (max-width: 600px) {
+        #${OVERLAY_ID} .egg-panel { padding: 18px 16px 14px; }
+        #${OVERLAY_ID} .egg-title { font-size: 18px; }
       }
-      #${OVERLAY_ID} .legend {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 10px;
-        margin-top: 10px;
-      }
-      #${OVERLAY_ID} .legend-item {
-        display: flex;
-        align-items: center;
-        gap: 5px;
-        font-size: 11px;
-        color: rgba(255,255,255,0.7);
-      }
-      #${OVERLAY_ID} .legend-dot {
-        width: 10px;
-        height: 10px;
-        border-radius: 50%;
-      }
-      #${OVERLAY_ID} .legend-line {
-        width: 20px;
-        height: 2px;
-      }
-      #${OVERLAY_ID} .kbd {
-        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-        background: rgba(255,255,255,0.08);
-        border: 1px solid rgba(255,255,255,0.12);
-        padding: 2px 6px;
-        border-radius: 6px;
-        font-size: 11px;
+      @media (prefers-reduced-motion: reduce) {
+        #${OVERLAY_ID}, #${OVERLAY_ID} * { transition: none !important; }
       }
     `;
     document.head.appendChild(style);
   }
 
-  function ensureOverlay() {
-    if (document.getElementById(OVERLAY_ID)) return;
+  function svgEl(name, attrs, text) {
+    const el = document.createElementNS(SVG_NS, name);
+    Object.keys(attrs || {}).forEach((key) => el.setAttribute(key, attrs[key]));
+    if (text !== undefined) el.textContent = text;
+    return el;
+  }
 
-    const overlay = document.createElement("div");
+  function stepClass(s) {
+    return s > 1 ? "s" + s : "";
+  }
+
+  function buildDiagram() {
+    const svg = svgEl("svg", {
+      viewBox: "0 0 690 320",
+      role: "group",
+      "aria-label": "A patient record drawn as a graph. Use Tab to move between nodes."
+    });
+
+    const defs = svgEl("defs");
+    [["egg-arrow", "egg-arrow"], ["egg-arrow-accent", "egg-arrow egg-arrow--accent"]].forEach(([id, cls]) => {
+      const marker = svgEl("marker", {
+        id, viewBox: "0 0 8 8", refX: "7", refY: "4", markerWidth: "7", markerHeight: "7", orient: "auto"
+      });
+      marker.appendChild(svgEl("path", { d: "M0,0.5 L8,4 L0,7.5 Z", class: cls }));
+      defs.appendChild(marker);
+    });
+    svg.appendChild(defs);
+
+    svg.appendChild(svgEl("text", { x: 40, y: 22, class: "egg-axis" }, "Time →"));
+
+    /* Attention curves (step 3): from the outcome to every earlier node */
+    const out = byId.out;
+    NODES.forEach((n) => {
+      if (n.id === "out") return;
+      const bend = n.y === out.y ? -(40 + (out.x - n.x) * 0.1) : (n.y < out.y ? -30 : 30);
+      const cx = (n.x + out.x) / 2;
+      const cy = (n.y + out.y) / 2 + bend;
+      svg.appendChild(svgEl("path", {
+        d: "M" + out.x + "," + out.y + " Q" + cx + "," + cy + " " + n.x + "," + n.y,
+        class: "egg-att s3",
+        pathLength: "1",
+        "stroke-width": (0.6 + n.w * 3.6).toFixed(2),
+        "stroke-opacity": (0.25 + n.w * 0.6).toFixed(2),
+        "data-a": "out",
+        "data-b": n.id
+      }));
+    });
+
+    /* Edges, shortened so arrowheads stop at the node border */
+    EDGES.forEach((e) => {
+      const a = byId[e.a];
+      const b = byId[e.b];
+      const len = Math.hypot(b.x - a.x, b.y - a.y);
+      const ux = (b.x - a.x) / len;
+      const uy = (b.y - a.y) / len;
+      const gap = e.kind === "link" ? 0 : 3;
+      const attrs = {
+        x1: a.x + ux * radius(a),
+        y1: a.y + uy * radius(a),
+        x2: b.x - ux * (radius(b) + gap),
+        y2: b.y - uy * (radius(b) + gap),
+        class: ("egg-edge egg-edge--" + e.kind + " " + stepClass(e.step)).trim(),
+        "data-a": e.a,
+        "data-b": e.b
+      };
+      if (e.kind === "time") attrs["marker-end"] = "url(#egg-arrow)";
+      if (e.kind === "predict") attrs["marker-end"] = "url(#egg-arrow-accent)";
+      svg.appendChild(svgEl("line", attrs));
+    });
+
+    NODES.forEach((n) => {
+      const type = TYPES[n.type];
+      const r = radius(n);
+      const wrap = svgEl("g", { class: stepClass(n.step) });
+      const g = svgEl("g", {
+        class: "egg-node",
+        tabindex: "0",
+        role: "img",
+        "aria-label": type.label + ": " + n.label,
+        "data-id": n.id
+      });
+      g.appendChild(svgEl("circle", { cx: n.x, cy: n.y, r, class: "egg-node-bg" }));
+      g.appendChild(svgEl("circle", { cx: n.x, cy: n.y, r, class: "egg-node-ring", fill: type.color, stroke: type.color }));
+      g.appendChild(svgEl("text", { x: n.x, y: n.y, class: "egg-mark" }, type.mark));
+      g.appendChild(svgEl("text", {
+        x: n.x,
+        y: n.side === "above" ? n.y - r - 8 : n.y + r + 17,
+        class: "egg-label"
+      }, n.label));
+      wrap.appendChild(g);
+      svg.appendChild(wrap);
+    });
+
+    return svg;
+  }
+
+  function neighbours(id) {
+    const ids = [];
+    EDGES.forEach((e) => {
+      if (e.step > step) return;
+      if (e.a === id) ids.push(e.b);
+      if (e.b === id) ids.push(e.a);
+    });
+    return ids;
+  }
+
+  function describe(node) {
+    const type = TYPES[node.type];
+    const linked = neighbours(node.id).map((id) => byId[id].label);
+    const kind = node.label === type.label ? "" : " (" + type.label + ")";
+    let html = "<strong>" + node.label + "</strong>" + kind + ": " + type.about + ".";
+    if (linked.length) html += " Linked to " + linked.join(", ") + ".";
+    if (step === 3 && node.id !== "out") {
+      html += " Illustrative attention: " + node.w.toFixed(2) + ".";
+    }
+    return html;
+  }
+
+  function setActive(overlay, id) {
+    const svg = overlay.querySelector("svg");
+    const info = overlay.querySelector(".egg-info");
+    svg.querySelectorAll(".on").forEach((el) => el.classList.remove("on"));
+
+    if (!id) {
+      svg.classList.remove("has-active");
+      info.textContent = "Hover or tap a node to see what it is and what it connects to.";
+      return;
+    }
+
+    const near = neighbours(id);
+    svg.classList.add("has-active");
+    svg.querySelectorAll(".egg-node").forEach((el) => {
+      const nid = el.getAttribute("data-id");
+      if (nid === id || near.indexOf(nid) !== -1) el.classList.add("on");
+    });
+    svg.querySelectorAll(".egg-edge, .egg-att").forEach((el) => {
+      if (el.getAttribute("data-a") === id || el.getAttribute("data-b") === id) el.classList.add("on");
+    });
+    if (id === "out") {
+      svg.querySelectorAll(".egg-node").forEach((el) => el.classList.add("on"));
+    }
+    info.innerHTML = describe(byId[id]);
+  }
+
+  function setStep(overlay, next) {
+    step = Math.max(1, Math.min(STEPS.length, next));
+    const content = STEPS[step - 1];
+
+    overlay.querySelector(".egg-panel").setAttribute("data-step", String(step));
+    overlay.querySelector(".egg-text").textContent = content.text;
+
+    overlay.querySelectorAll(".egg-tab").forEach((tab, i) => {
+      if (i === step - 1) tab.setAttribute("aria-current", "step");
+      else tab.removeAttribute("aria-current");
+    });
+
+    /* Hidden nodes must not be reachable with Tab */
+    overlay.querySelectorAll(".egg-node").forEach((el) => {
+      const node = byId[el.getAttribute("data-id")];
+      el.setAttribute("tabindex", node.step <= step ? "0" : "-1");
+    });
+
+    const back = overlay.querySelector(".egg-back");
+    const forward = overlay.querySelector(".egg-next");
+    back.disabled = step === 1;
+    forward.textContent = step === STEPS.length ? "Done" : "Next";
+
+    setActive(overlay, null);
+  }
+
+  function ensureOverlay() {
+    let overlay = document.getElementById(OVERLAY_ID);
+    if (overlay) return overlay;
+
+    overlay = document.createElement("div");
     overlay.id = OVERLAY_ID;
 
-    // Build node type buttons
-    const nodeButtons = Object.entries(NODE_TYPES).map(([key, val]) =>
-      `<button class="node-btn ${key === 'visit' ? 'selected' : ''}" data-type="${key}"
-        style="border-color: ${val.color}; color: ${val.color};" type="button">
-        ${val.label}
-      </button>`
-    ).join("");
-
-    // Build edge pulse buttons
-    const edgeButtons = Object.entries(EDGE_TYPES).map(([key, val]) =>
-      `<button class="edge-btn" data-edge="${key}" type="button" style="border-left: 3px solid ${val.color};">
-        Pulse ${val.label}
-      </button>`
-    ).join("");
-
-    // Build legend
-    const nodeLegend = Object.entries(NODE_TYPES).map(([key, val]) =>
-      `<div class="legend-item"><div class="legend-dot" style="background: ${val.color};"></div>${val.label}</div>`
-    ).join("");
-
-    const edgeLegend = Object.entries(EDGE_TYPES).slice(0, 2).map(([key, val]) =>
-      `<div class="legend-item"><div class="legend-line" style="background: ${val.color}; ${val.dash.length ? 'background: repeating-linear-gradient(90deg, ' + val.color + ' 0px, ' + val.color + ' 4px, transparent 4px, transparent 8px);' : ''}"></div>${val.label}</div>`
+    const tabs = STEPS.map((s, i) =>
+      `<button class="egg-tab" type="button" data-go="${i + 1}">${s.tab}</button>`
     ).join("");
 
     overlay.innerHTML = `
-      <div class="panel" role="dialog" aria-modal="true" aria-label="GTNmed Graph Demo">
-        <div class="toprow">
-          <div>
-            <div class="title">GTN<sub>med</sub> Mode Unlocked</div>
-            <div class="subtitle">Medical Temporal Graph Visualization - PhD subject</div>
-          </div>
-          <button class="closebtn" type="button" aria-label="Close">✕</button>
+      <div class="egg-panel" role="dialog" aria-modal="true" aria-labelledby="ih-egg-title" data-step="1">
+        <div class="egg-head">
+          <h2 class="egg-title" id="ih-egg-title">GTNmed in one picture</h2>
+          <button class="egg-close" type="button" aria-label="Close">✕</button>
         </div>
-
-        <div class="grid">
-          <div class="card">
-            <canvas id="ih-egg-canvas"></canvas>
-            <div class="legend">
-              ${nodeLegend}
-              ${edgeLegend}
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="section-title">Add Node</div>
-            <div class="node-types" id="ih-node-types">
-              ${nodeButtons}
-            </div>
-
-            <div class="section-title">Pulse Attention</div>
-            <div class="edge-types" id="ih-edge-types">
-              ${edgeButtons}
-            </div>
-
-            <div class="section-title">Actions</div>
-            <div class="btnrow">
-              <button class="action" id="ih-egg-sample" type="button">Load Sample</button>
-              <button class="action" id="ih-egg-clear" type="button">Clear</button>
-            </div>
-
-            <div class="hint" style="margin-top: 14px;">
-              <b>Instructions</b><br/>
-              • Select a node type, then click canvas to add<br/>
-              • Nodes auto-connect based on type rules:<br/>
-              &nbsp;&nbsp;- Patient → Visit (temporal)<br/>
-              &nbsp;&nbsp;- Visit → Visit (temporal)<br/>
-              &nbsp;&nbsp;- Visit → Drug/Diagnosis/Lab/Outcome (relational)<br/>
-              • Click "Pulse" to highlight edge types<br/>
-              • Close: <span class="kbd">Esc</span>
-            </div>
+        <p class="egg-text" aria-live="polite"></p>
+        <div class="egg-stage"></div>
+        <p class="egg-info"></p>
+        <div class="egg-foot">
+          <div class="egg-tabs">${tabs}</div>
+          <div class="egg-nav">
+            <button class="egg-btn egg-back" type="button">Back</button>
+            <button class="egg-btn egg-btn--primary egg-next" type="button">Next</button>
           </div>
         </div>
       </div>
     `;
 
-    // Close on background click (but not when clicking panel)
+    overlay.querySelector(".egg-stage").appendChild(buildDiagram());
+    document.body.appendChild(overlay);
+
     overlay.addEventListener("click", (e) => {
       if (e.target === overlay) closeOverlay();
     });
+    overlay.querySelector(".egg-close").addEventListener("click", closeOverlay);
+    overlay.querySelector(".egg-back").addEventListener("click", () => setStep(overlay, step - 1));
+    overlay.querySelector(".egg-next").addEventListener("click", () => {
+      if (step === STEPS.length) closeOverlay();
+      else setStep(overlay, step + 1);
+    });
+    overlay.querySelectorAll(".egg-tab").forEach((tab) => {
+      tab.addEventListener("click", () => setStep(overlay, Number(tab.getAttribute("data-go"))));
+    });
 
-    document.body.appendChild(overlay);
+    overlay.querySelectorAll(".egg-node").forEach((el) => {
+      const id = el.getAttribute("data-id");
+      el.addEventListener("mouseenter", () => setActive(overlay, id));
+      el.addEventListener("mouseleave", () => setActive(overlay, null));
+      el.addEventListener("focus", () => setActive(overlay, id));
+      el.addEventListener("blur", () => setActive(overlay, null));
+      el.addEventListener("click", () => setActive(overlay, id));
+    });
 
-    overlay.querySelector(".closebtn")?.addEventListener("click", closeOverlay);
+    return overlay;
   }
 
-  // --- Interactive medical graph on canvas ---
-  let raf = null;
-  let nodes = [];
-  let edges = [];
-  let pulseState = { type: null, t: 0 };
-  let selectedNodeType = "visit";
-  let canvasW = 0;
-  let canvasH = 0;
-
-  // Sample medical data labels
-  const SAMPLE_LABELS = {
-    patient: ["Patient"],
-    visit: ["Visit 1", "Visit 2", "Visit 3", "ED Visit", "ICU Stay", "Discharge"],
-    drug: ["Metformin", "Lisinopril", "Aspirin", "Atorvastatin", "Insulin", "Warfarin"],
-    diagnosis: ["Type 2 Diabetes", "Hypertension", "CHF", "COPD", "CKD", "Atrial Fib"],
-    lab: ["HbA1c", "Creatinine", "LDL-C", "Troponin", "BNP", "WBC"],
-    outcome: ["Readmission", "Mortality", "Deterioration", "Recovery"]
-  };
-
-  function getRandomLabel(type) {
-    const labels = SAMPLE_LABELS[type] || [type];
-    return labels[Math.floor(Math.random() * labels.length)];
-  }
-
-  function dist2(a, b) {
-    const dx = a.x - b.x;
-    const dy = a.y - b.y;
-    return dx * dx + dy * dy;
-  }
-
-  function dist(a, b) {
-    return Math.sqrt(dist2(a, b));
-  }
-
-  // Determine edge type based on node types
-  function getEdgeType(nodeA, nodeB) {
-    const a = nodeA.type;
-    const b = nodeB.type;
-
-    // Temporal edges: patient-visit or visit-visit
-    if ((a === "patient" && b === "visit") || (a === "visit" && b === "patient")) {
-      return "temporal";
-    }
-    if (a === "visit" && b === "visit") {
-      return "temporal";
-    }
-    // Relational edges: visit to clinical entities
-    if (a === "visit" || b === "visit") {
-      return "relational";
-    }
-    // Default
-    return "relational";
-  }
-
-  // Check if edge should exist based on GTNmed rules
-  function shouldConnect(nodeA, nodeB) {
-    const a = nodeA.type;
-    const b = nodeB.type;
-
-    // Patient connects to visits (temporal)
-    if ((a === "patient" && b === "visit") || (a === "visit" && b === "patient")) {
-      return true;
-    }
-    // Visits connect to each other (temporal chain)
-    if (a === "visit" && b === "visit") {
-      return true;
-    }
-    // Visits connect to clinical entities (relational)
-    const clinical = ["drug", "diagnosis", "lab", "outcome"];
-    if ((a === "visit" && clinical.includes(b)) || (b === "visit" && clinical.includes(a))) {
-      return true;
-    }
-    return false;
-  }
-
-  function rebuildEdges() {
-    edges = [];
-    const maxDist = 200;
-
-    for (let i = 0; i < nodes.length; i++) {
-      for (let j = i + 1; j < nodes.length; j++) {
-        const a = nodes[i];
-        const b = nodes[j];
-
-        if (!shouldConnect(a, b)) continue;
-
-        const d = dist(a, b);
-        if (d < maxDist) {
-          edges.push({
-            i, j,
-            type: getEdgeType(a, b)
-          });
-        }
-      }
-    }
-  }
-
-  function createSampleGraph() {
-    nodes = [];
-    edges = [];
-
-    const cx = canvasW / 2;
-    const cy = canvasH / 2;
-
-    // Create a sample patient trajectory like in Figure 1
-    // Patient node
-    nodes.push({
-      x: 60, y: cy,
-      vx: 0, vy: 0,
-      type: "patient",
-      label: "Patient"
-    });
-
-    // Visit 1
-    nodes.push({
-      x: 180, y: cy,
-      vx: 0, vy: 0,
-      type: "visit",
-      label: "Visit 1"
-    });
-
-    // Visit 2
-    nodes.push({
-      x: 340, y: cy,
-      vx: 0, vy: 0,
-      type: "visit",
-      label: "Visit 2"
-    });
-
-    // Visit 3
-    nodes.push({
-      x: 500, y: cy,
-      vx: 0, vy: 0,
-      type: "visit",
-      label: "Visit 3"
-    });
-
-    // Clinical entities for Visit 1
-    nodes.push({
-      x: 160, y: cy - 80,
-      vx: 0, vy: 0,
-      type: "drug",
-      label: "Metformin"
-    });
-
-    nodes.push({
-      x: 200, y: cy + 80,
-      vx: 0, vy: 0,
-      type: "diagnosis",
-      label: "Type 2 Diabetes"
-    });
-
-    nodes.push({
-      x: 140, y: cy + 60,
-      vx: 0, vy: 0,
-      type: "lab",
-      label: "HbA1c"
-    });
-
-    // Clinical entities for Visit 2
-    nodes.push({
-      x: 320, y: cy - 70,
-      vx: 0, vy: 0,
-      type: "drug",
-      label: "Lisinopril"
-    });
-
-    nodes.push({
-      x: 360, y: cy + 70,
-      vx: 0, vy: 0,
-      type: "diagnosis",
-      label: "Hypertension"
-    });
-
-    nodes.push({
-      x: 300, y: cy + 90,
-      vx: 0, vy: 0,
-      type: "lab",
-      label: "Creatinine"
-    });
-
-    // Clinical entities for Visit 3
-    nodes.push({
-      x: 480, y: cy - 75,
-      vx: 0, vy: 0,
-      type: "lab",
-      label: "LDL-C"
-    });
-
-    nodes.push({
-      x: 520, y: cy + 75,
-      vx: 0, vy: 0,
-      type: "outcome",
-      label: "Recovery"
-    });
-
-    rebuildEdges();
-  }
-
-  function triggerEasterEgg() {
-    ensureStyles();
-    ensureOverlay();
-    openOverlay();
-    initCanvas();
-  }
-
-  function openOverlay() {
+  function isOpen() {
     const overlay = document.getElementById(OVERLAY_ID);
-    if (!overlay) return;
+    return !!overlay && overlay.classList.contains("open");
+  }
+
+  function triggerEasterEgg(trigger) {
+    ensureStyles();
+    const overlay = ensureOverlay();
+    opener = trigger && trigger.focus ? trigger : document.activeElement;
+    setStep(overlay, 1);
     overlay.classList.add("open");
+    overlay.querySelector(".egg-next").focus();
   }
 
   function closeOverlay() {
     const overlay = document.getElementById(OVERLAY_ID);
     if (!overlay) return;
     overlay.classList.remove("open");
-    stopLoop();
+    if (opener && opener.focus) opener.focus();
+    opener = null;
   }
 
-  function initCanvas() {
-    const canvas = document.getElementById("ih-egg-canvas");
-    if (!canvas) return;
-
-    // Setup DPR scaling
-    const dpr = window.devicePixelRatio || 1;
-    const rect = canvas.getBoundingClientRect();
-    canvasW = Math.max(400, Math.floor(rect.width));
-    canvasH = Math.max(280, Math.floor(rect.height));
-
-    canvas.width = Math.floor(canvasW * dpr);
-    canvas.height = Math.floor(canvasH * dpr);
-
-    const ctx = canvas.getContext("2d");
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-    // Reset state
-    nodes = [];
-    edges = [];
-    pulseState = { type: null, t: 0 };
-
-    // Load sample graph
-    createSampleGraph();
-
-    // Node type selection
-    const nodeTypeBtns = document.querySelectorAll("#ih-node-types .node-btn");
-    nodeTypeBtns.forEach(btn => {
-      btn.addEventListener("click", () => {
-        nodeTypeBtns.forEach(b => b.classList.remove("selected"));
-        btn.classList.add("selected");
-        selectedNodeType = btn.dataset.type;
-      });
-    });
-
-    // Edge pulse buttons
-    const edgeBtns = document.querySelectorAll("#ih-edge-types .edge-btn");
-    edgeBtns.forEach(btn => {
-      btn.addEventListener("click", () => {
-        pulseState = { type: btn.dataset.edge, t: 1.0 };
-      });
-    });
-
-    // Canvas click to add nodes
-    canvas.onclick = (e) => {
-      const r = canvas.getBoundingClientRect();
-      const x = e.clientX - r.left;
-      const y = e.clientY - r.top;
-
-      nodes.push({
-        x, y,
-        vx: (Math.random() - 0.5) * 0.5,
-        vy: (Math.random() - 0.5) * 0.5,
-        type: selectedNodeType,
-        label: getRandomLabel(selectedNodeType)
-      });
-
-      rebuildEdges();
-    };
-
-    // Action buttons
-    document.getElementById("ih-egg-clear")?.addEventListener("click", () => {
-      nodes = [];
-      edges = [];
-    });
-
-    document.getElementById("ih-egg-sample")?.addEventListener("click", () => {
-      createSampleGraph();
-    });
-
-    startLoop(ctx);
-  }
-
-  function startLoop(ctx) {
-    stopLoop();
-
-    const tick = () => {
-      // Physics - gentle drift
-      const friction = 0.98;
-      for (const n of nodes) {
-        // Small random drift
-        n.vx += (Math.random() - 0.5) * 0.02;
-        n.vy += (Math.random() - 0.5) * 0.02;
-
-        n.vx *= friction;
-        n.vy *= friction;
-
-        n.x += n.vx;
-        n.y += n.vy;
-
-        // Bounds bounce
-        const margin = 30;
-        if (n.x < margin) { n.x = margin; n.vx *= -0.5; }
-        if (n.x > canvasW - margin) { n.x = canvasW - margin; n.vx *= -0.5; }
-        if (n.y < margin) { n.y = margin; n.vy *= -0.5; }
-        if (n.y > canvasH - margin) { n.y = canvasH - margin; n.vy *= -0.5; }
-      }
-
-      // Pulse decay
-      if (pulseState.t > 0) {
-        pulseState.t *= 0.97;
-        if (pulseState.t < 0.01) {
-          pulseState.t = 0;
-          pulseState.type = null;
-        }
-      }
-
-      // Clear
-      ctx.clearRect(0, 0, canvasW, canvasH);
-
-      // Draw edges
-      for (const edge of edges) {
-        const a = nodes[edge.i];
-        const b = nodes[edge.j];
-        if (!a || !b) continue;
-
-        const edgeConfig = EDGE_TYPES[edge.type] || EDGE_TYPES.relational;
-        let alpha = 0.4;
-        let lineWidth = 1.5;
-
-        // Highlight if pulsing this edge type
-        if (pulseState.type === edge.type && pulseState.t > 0) {
-          alpha = 0.4 + pulseState.t * 0.6;
-          lineWidth = 1.5 + pulseState.t * 2;
-        }
-        // Attention pulse highlights all edges
-        if (pulseState.type === "attention" && pulseState.t > 0) {
-          alpha = 0.4 + pulseState.t * 0.5;
-          lineWidth = 1.5 + pulseState.t * 1.5;
-        }
-
-        ctx.strokeStyle = edgeConfig.color;
-        ctx.globalAlpha = alpha;
-        ctx.lineWidth = lineWidth;
-        ctx.setLineDash(edgeConfig.dash);
-
-        ctx.beginPath();
-        ctx.moveTo(a.x, a.y);
-        ctx.lineTo(b.x, b.y);
-        ctx.stroke();
-
-        // Draw arrow for temporal edges
-        if (edge.type === "temporal") {
-          const angle = Math.atan2(b.y - a.y, b.x - a.x);
-          const arrowLen = 8;
-          const midX = (a.x + b.x) / 2;
-          const midY = (a.y + b.y) / 2;
-
-          ctx.beginPath();
-          ctx.moveTo(midX, midY);
-          ctx.lineTo(
-            midX - arrowLen * Math.cos(angle - Math.PI / 6),
-            midY - arrowLen * Math.sin(angle - Math.PI / 6)
-          );
-          ctx.moveTo(midX, midY);
-          ctx.lineTo(
-            midX - arrowLen * Math.cos(angle + Math.PI / 6),
-            midY - arrowLen * Math.sin(angle + Math.PI / 6)
-          );
-          ctx.stroke();
-        }
-      }
-
-      ctx.setLineDash([]);
-      ctx.globalAlpha = 1;
-
-      // Draw nodes
-      for (const n of nodes) {
-        const config = NODE_TYPES[n.type] || NODE_TYPES.visit;
-        const radius = n.type === "patient" ? 20 : 16;
-
-        // Glow effect when pulsing
-        let glowRadius = 0;
-        if (pulseState.t > 0) {
-          glowRadius = pulseState.t * 8;
-        }
-
-        if (glowRadius > 0) {
-          ctx.beginPath();
-          ctx.arc(n.x, n.y, radius + glowRadius, 0, Math.PI * 2);
-          ctx.fillStyle = config.color;
-          ctx.globalAlpha = pulseState.t * 0.3;
-          ctx.fill();
-          ctx.globalAlpha = 1;
-        }
-
-        // Node circle
-        ctx.beginPath();
-        ctx.arc(n.x, n.y, radius, 0, Math.PI * 2);
-        ctx.fillStyle = config.color;
-        ctx.fill();
-
-        // Border
-        ctx.strokeStyle = "rgba(255,255,255,0.3)";
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-
-        // Icon/label inside node
-        ctx.fillStyle = "rgba(255,255,255,0.95)";
-        ctx.font = "bold 10px system-ui, sans-serif";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(config.icon, n.x, n.y);
-
-        // Label below node
-        ctx.font = "11px system-ui, sans-serif";
-        ctx.fillStyle = "rgba(255,255,255,0.8)";
-        ctx.fillText(n.label, n.x, n.y + radius + 12);
-      }
-
-      raf = requestAnimationFrame(tick);
-    };
-
-    raf = requestAnimationFrame(tick);
-  }
-
-  function stopLoop() {
-    if (raf) cancelAnimationFrame(raf);
-    raf = null;
-  }
-
-  // Close overlay with Escape key
   window.addEventListener("keydown", (e) => {
+    if (!isOpen()) return;
+    const overlay = document.getElementById(OVERLAY_ID);
     if (e.key === "Escape") closeOverlay();
-  }, { passive: true });
+    else if (e.key === "ArrowRight") setStep(overlay, step + 1);
+    else if (e.key === "ArrowLeft") setStep(overlay, step - 1);
+  });
 
-  // Expose trigger function globally for footer link
+  /* Exposed for the footer mark */
   window.triggerEasterEgg = triggerEasterEgg;
 })();

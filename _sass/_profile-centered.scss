@@ -58,10 +58,32 @@
       color: var(--pc-text-muted);
       text-decoration: none;
       font-size: 0.95rem;
+      position: relative;
+      padding-bottom: 0.25rem;
       transition: color 0.2s ease;
+
+      // Accent bar that draws in on hover and stays on the current page
+      &::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 2px;
+        border-radius: 2px;
+        background: var(--pc-accent);
+        transform: scaleX(0);
+        transform-origin: left center;
+        transition: transform 0.3s ease;
+      }
 
       &:hover {
         color: var(--pc-link-hover);
+      }
+
+      &:hover::after,
+      &.active::after {
+        transform: scaleX(1);
       }
 
       &.active {
@@ -80,23 +102,34 @@
     display: flex;
     align-items: center;
     justify-content: center;
+    position: relative;
+    width: 2.2rem;
+    height: 2.2rem;
 
     &:hover {
       background-color: var(--pc-border);
     }
 
+    // Both icons are stacked; the inactive one is rotated away and faded out
     i {
+      position: absolute;
       font-size: 1.2rem;
       color: var(--pc-text-muted);
-      transition: color 0.2s ease;
+      transition: color 0.2s ease, opacity 0.35s ease, transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    &:hover i {
+      color: var(--pc-accent);
     }
 
     #theme-icon-light {
-      display: none;
+      opacity: 0;
+      transform: rotate(-120deg) scale(0.4);
     }
 
     #theme-icon-dark {
-      display: block;
+      opacity: 1;
+      transform: none;
     }
   }
 }
@@ -108,7 +141,8 @@
   --pc-accent: #6db3f2;
   --pc-link-hover: #fff;
   --pc-border: rgba(255, 255, 255, 0.1);
-  --pc-border-light: var(--pc-border-light);
+  --pc-border-light: rgba(255, 255, 255, 0.05);
+  --pc-star: #f5c542;
 
   font-family: 'Space Grotesk', sans-serif;
   background-color: var(--pc-bg);
@@ -127,6 +161,7 @@
     --pc-link-hover: #000;
     --pc-border: rgba(0, 0, 0, 0.1);
     --pc-border-light: rgba(0, 0, 0, 0.05);
+    --pc-star: #d99a00;
 
     .header-centered__theme-toggle {
       &:hover {
@@ -134,11 +169,13 @@
       }
 
       #theme-icon-light {
-        display: block;
+        opacity: 1;
+        transform: none;
       }
 
       #theme-icon-dark {
-        display: none;
+        opacity: 0;
+        transform: rotate(120deg) scale(0.4);
       }
     }
 
@@ -288,12 +325,22 @@
     a {
       color: var(--pc-text-muted);
       font-size: 1.5rem;
-      transition: color 0.2s ease, transform 0.2s ease;
+      display: inline-block;
+      transition: color 0.2s ease;
 
       &:hover {
         color: var(--pc-accent);
-        transform: translateY(-2px);
+        animation: pc-bounce 0.5s ease;
       }
+
+      // Brand colours on hover
+      &[title="GitHub"]:hover,
+      &[title="Twitter"]:hover { color: var(--pc-link-hover); }
+      &[title="LinkedIn"]:hover { color: #0a66c2; }
+      &[title="ORCID"]:hover { color: #a6ce39; }
+      &[title="Google Scholar"]:hover { color: #4285f4; }
+      &[title="Mastodon"]:hover { color: #6364ff; }
+      &[title="Bluesky"]:hover { color: #0085ff; }
     }
   }
 
@@ -900,15 +947,28 @@
     display: none;
   }
 
+  color: var(--pc-star);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+
   i {
     margin-right: 0.3rem;
     font-size: 0.85em;
+    opacity: 1;
+  }
+
+  // The star pops once when the count arrives, and again on hover
+  &.is-in i {
+    animation: pc-star-pop 0.6s ease;
+  }
+
+  &:hover i {
+    animation: pc-star-spin 0.6s ease;
   }
 
   &--btn {
     padding-left: 0.6rem;
     border-left: 1px solid var(--pc-border);
-    color: var(--pc-text-muted);
   }
 }
 

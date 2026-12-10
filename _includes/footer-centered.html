@@ -1,6 +1,7 @@
 {% include base_path %}
 
 <footer class="profile-centered__footer">
-  <p>&copy; {{ 'now' | date: "%Y" }} {{ author.name }} <a href="#" onclick="window.triggerEasterEgg(); return false;" title="GTNmed Demo">🔬</a></p>
+  <p>&copy; {{ 'now' | date: "%Y" }} {{ author.name }} <button type="button" class="footer-egg" onclick="window.triggerEasterEgg(this)" title="GTNmed in one picture" aria-label="Open GTNmed in one picture"><svg viewBox="0 0 20 16" width="20" height="16" aria-hidden="true"><path d="M3.5 12.5 L10 3.5 L16.5 12.5 M3.5 12.5 L16.5 12.5" fill="none" stroke="currentColor" stroke-width="1.2"/><circle cx="3.5" cy="12.5" r="2.4" fill="currentColor"/><circle cx="10" cy="3.5" r="2.4" fill="currentColor"/><circle cx="16.5" cy="12.5" r="2.4" fill="currentColor"/></svg></button></p>
 </footer>
 <script src="{{ base_path }}/assets/js/easter-egg.js"></script>
+<script src="{{ base_path }}/assets/js/site-fx.js"></script>
